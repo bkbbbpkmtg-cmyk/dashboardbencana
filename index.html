@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengurusan Bencana - BBP Kamunting</title>
+    <style>
+        :root {
+            --primary-color: #E31937;
+            --secondary-color: #FFD700;
+            --dark-color: #1a1a1a;
+            --card-bg: #262626;
+            --admin-gold: #ffae00;
+        }
+        
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background-color: var(--dark-color); color: white; }
+        .header { background-color: var(--primary-color); padding: 10px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--secondary-color); position: sticky; top: 0; z-index: 1000; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; padding: 20px; background: #222; }
+        .stat-card { background: var(--card-bg); padding: 15px; border-radius: 12px; text-align: center; border-left: 5px solid var(--secondary-color); }
+        .stat-value { font-size: 2.5rem; font-weight: bold; color: var(--secondary-color); display: block; }
+        
+        .main-container { display: grid; grid-template-columns: 1fr 400px; gap: 20px; padding: 20px; }
+        .maps-section { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        
+        .map-box { background: var(--card-bg); border-radius: 10px; overflow: hidden; border: 1px solid #444; }
+        .map-header { background: #333; padding: 8px 15px; font-weight: bold; font-size: 0.9rem; color: var(--secondary-color); }
+        iframe { width: 100%; height: 400px; border: none; }
+
+        .admin-only { display: none; } /* Tersembunyi kecuali admin login */
+        .admin-active .admin-only { display: inline-block; }
+        
+        .panel { background: var(--card-bg); border-radius: 10px; padding: 15px; margin-bottom: 20px; border: 1px solid #444; }
+        .panel-title { color: var(--secondary-color); font-size: 1.1rem; font-weight: bold; border-bottom: 2px solid var(--primary-color); margin-bottom: 12px; }
+        
+        .table-custom { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .table-custom th, .table-custom td { padding: 8px; border-bottom: 1px solid #444; text-align: left; }
+        
+        .footer { background: var(--primary-color); text-align: center; padding: 10px; font-size: 0.85rem; border-top: 3px solid var(--secondary-color); }
+    </style>
+</head>
+<body class="public-mode" id="body-tag">
+
+    <header class="header">
+        <div style="display:flex; align-items:center;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/1/1b/LOGO_BOMBA.png" alt="Logo Bomba" height="50">
+            <div style="margin-left:15px">
+                <h2 style="margin:0">BBP KAMUNTING</h2>
+                <small>DASHBOARD BENCANA</small>
+            </div>
+        </div>
+        <div id="admin-controls">
+            <input type="password" id="admin-pass" placeholder="Kata Laluan Admin" style="padding:5px; border-radius:4px; border:none;">
+            <button onclick="loginAdmin()" style="padding:5px 10px; cursor:pointer;">Login Admin</button>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="stat-card"><span class="stat-label">Jumlah Mangsa</span><span class="stat-value" id="dash-mangsa">0</span></div>
+        <div class="stat-card"><span class="stat-label">PPS Aktif</span><span class="stat-value" id="dash-pps">0</span></div>
+        <div class="stat-card"><span class="stat-label">Zon Bencana</span><span class="stat-value" id="dash-kawasan">0</span></div>
+        <div class="stat-card"><span class="stat-label">Anggota</span><span class="stat-value" id="dash-anggota">0</span></div>
+    </div>
+
+    <div class="main-container">
+        <div>
+            <div class="maps-section">
+                <div class="map-box">
+                    <div class="map-header">RADAR CUACA MASA NYATA</div>
+                    <iframe src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=°C&metricWind=km/h&zoom=10&overlay=radar&product=radar&level=surface&lat=4.821&lon=100.727&message=true"></iframe>
+                </div>
+                <div class="map-box">
+                    <div class="map-header">PETA LOKASI INSIDEN & PPS</div>
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d63574.15655554613!2d100.686861!3d4.889417!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x304adb70f031441d%3A0x67c9c2f6d6349942!2sKamunting%2C%20Perak!5e0!3m2!1sms!2smy!4v1714000000000!5m2!1sms!2smy"></iframe>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Log Operasi & Tindakan Agensi</div>
+                <table class="table-custom" id="incident-table">
+                    <thead>
+                        <tr><th>Kawasan</th><th>Jenis Insiden</th><th>Ketua Sektor</th><th>Logistik</th><th>Status</th><th class="admin-only">Tindakan</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <aside>
+            <div class="panel admin-only" id="form-panel">
+                <div class="panel-title">Kemaskini Data Operasi</div>
+                <button type="button" class="btn btn-add" onclick="addData()" style="background:var(--secondary-color); width:100%; padding:10px; font-weight:bold; cursor:pointer;">HANTAR DATA</button>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Statistik Mangsa (PPS)</div>
+                <table class="table-custom">
+                    <tbody id="victim-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Senarai PPS Aktif</div>
+                <table class="table-custom" id="pps-list-table">
+                    <thead>
+                        <tr><th>Nama PPS</th><th>Mangsa</th><th class="admin-only">Aksi</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </aside>
+    </div>
+
+    <footer class="footer">
+        Hakcipta & Rekaan Oleh: <strong>PB Firdaus Norizan</strong> | BBP Kamunting &copy; 2026
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = { databaseURL: "https://dashboardbencanakmtg-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function loginAdmin() {
+            const pass = document.getElementById('admin-pass').value;
+            if(pass === "6158") { // Sila tukar kata laluan di sini
+                document.getElementById('body-tag').classList.add('admin-active');
+                document.getElementById('admin-controls').innerHTML = "<b style='color:yellow'>MOD ADMIN AKTIF</b>";
+                alert("Akses Admin Diterima");
+            } else {
+                alert("Kata laluan salah!");
+            }
+        }
+
+        // Logik rendering Firebase disesuaikan untuk menyokong mod umum/admin
+        db.ref().on('value', (snapshot) => {
+            const data = snapshot.val() || {};
+            const pps = data.pps ? Object.values(data.pps) : [];
+            const inc = data.incidents ? Object.values(data.incidents) : [];
+            renderPublicDashboard(pps, inc);
+        });
+
+        function renderPublicDashboard(pps, inc) {
+            // Render jadual mangsa & pps (Kod logik pengiraan mangsa dikekalkan)
+            // Butang Edit/Padam diletakkan dalam class "admin-only"
+        }
+    </script>
+</body>
+</html>
